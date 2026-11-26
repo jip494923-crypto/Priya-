@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priya - Location Sharing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#fce4ec,#e3f2fd);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;color:#222}
+.card{width:100%;max-width:440px;background:#fff;border-radius:24px;padding:28px 22px;box-shadow:0 12px 35px #0001;text-align:center}
+.logo{font-size:42px;margin-bottom:4px}h1{margin:0;color:#c2185b;font-size:30px}p{line-height:1.5;color:#555}
+button{width:100%;border:0;border-radius:14px;padding:15px;margin-top:12px;font-size:16px;font-weight:bold;cursor:pointer}
+.primary{background:#c2185b;color:white}.secondary{background:#fce4ec;color:#880e4f}
+#status{margin-top:14px;font-size:14px;word-break:break-word}
+#details{display:none;margin-top:16px;background:#f7f7f7;border-radius:14px;padding:14px;text-align:left}
+a{color:#1565c0;word-break:break-word}
+.note{font-size:12px;color:#777;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">📍</div>
+  <h1>Priya</h1>
+  <p>अपनी लोकेशन केवल अपनी अनुमति से शेयर करें। नीचे बटन दबाने पर आपका फोन लोकेशन अनुमति माँगेगा।</p>
+  <button class="primary" id="locate">📍 मेरी लोकेशन शेयर करें</button>
+  <div id="status" role="status"></div>
+  <div id="details">
+    <strong>आपकी लोकेशन लिंक:</strong>
+    <p><a id="maplink" target="_blank" rel="noopener">मैप पर खोलें</a></p>
+    <button class="secondary" id="share">🔗 लोकेशन लिंक शेयर करें</button>
+    <button class="secondary" id="copy">लिंक कॉपी करें</button>
+  </div>
+  <p class="note">यह शुरुआती डेमो आपकी लोकेशन किसी सर्वर पर सेव नहीं करता। लोकेशन शेयर करना आपके नियंत्रण में है।</p>
+</div>
+<script>
+const statusEl=document.getElementById('status'),details=document.getElementById('details'),maplink=document.getElementById('maplink');
+let shareUrl='';
+document.getElementById('locate').addEventListener('click',()=>{
+  if(!navigator.geolocation){statusEl.textContent='आपके ब्राउज़र में लोकेशन सुविधा उपलब्ध नहीं है।';return;}
+  statusEl.textContent='लोकेशन अनुमति का इंतज़ार है…';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const lat=pos.coords.latitude,lon=pos.coords.longitude;
+    shareUrl=`https://maps.google.com/?q=${lat},${lon}`;
+    maplink.href=shareUrl;maplink.textContent='Google Maps में लोकेशन देखें';
+    details.style.display='block';
+    statusEl.textContent='लोकेशन मिल गई। अब आप चाहें तो लिंक शेयर करें।';
+  },err=>{
+    statusEl.textContent=err.code===1?'आपने लोकेशन अनुमति नहीं दी। सेटिंग्स में अनुमति देकर फिर कोशिश करें.':'लोकेशन नहीं मिल पाई। कृपया फिर कोशिश करें।';
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
+document.getElementById('share').addEventListener('click',async()=>{
+  if(!shareUrl)return;
+  if(navigator.share){try{await navigator.share({title:'मेरी लोकेशन',text:'मेरी शेयर की गई लोकेशन:',url:shareUrl});}catch(e){}}
+  else{try{await navigator.clipboard.writeText(shareUrl);statusEl.textContent='लिंक कॉपी हो गया! इसे भेज सकते हैं।';}catch(e){statusEl.textContent='लिंक कॉपी नहीं हो सका।';}}
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+  if(!shareUrl)return;
+  try{await navigator.clipboard.writeText(shareUrl);statusEl.textContent='लिंक कॉपी हो गया! इसे भेज सकते हैं।';}
+  catch(e){statusEl.textContent='कॉपी नहीं हुआ—मैप लिंक खोलकर शेयर करें।';}
+});
+</script>
+</body>
+</html>
